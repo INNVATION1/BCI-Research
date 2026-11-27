@@ -1,0 +1,2 @@
+# Core dependency to run all 12 weekly simulation labs & repo verification
+numpy>=1.21.0

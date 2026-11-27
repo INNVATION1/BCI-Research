@@ -1,0 +1,19 @@
+# Dual Licensing & Third-Party Attribution Notice
+
+This repository (**BCI-Research**) uses a **dual-licensing model** to keep all engineering code maximally reusable while protecting original educational writing and strictly respecting academic paper copyrights:
+
+1. **Source Code (`*.py`, `scripts/`, `.github/`)** — Licensed under the **MIT License**.
+   See [`LICENSE-CODE`](LICENSE-CODE) for the full license text.
+
+2. **Original Course Content (`README.md`, `00_Master_Plan_12_Weeks.md`, `lectures/`, `exercises/`, `qa/`, `assets/`, `Project_NeuroVocal_Stream/*.md`, `Project_NeuroFlow_Voice/*.md`, and original structured study notes)** — Licensed under **Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)**. (Note: Source code under `Project_NeuroVocal_Stream/` and `Project_NeuroFlow_Voice/` is licensed under the MIT License per their standalone `LICENSE` files.)
+   See [`LICENSE-DOCS`](LICENSE-DOCS) and https://creativecommons.org/licenses/by-nc-sa/4.0/.
+
+3. **Third-Party Open-Access Paper Translations (5 files explicitly labeled `Full_CN.md`)** — Unofficial Chinese study translations prepared strictly from publisher-verified **CC BY 3.0 / CC BY 4.0** open-access articles. Each translation retains its original article's Creative Commons Attribution license and full author/DOI attribution at the top of the file:
+   - Week 02: Gramfort et al. (2013), *Frontiers in Neuroscience*, DOI `10.3389/fnins.2013.00267` — **CC BY 3.0**
+   - Week 03: Nakanishi et al. (2015), *PLOS ONE*, DOI `10.1371/journal.pone.0140703` — **CC BY 4.0**
+   - Week 09: Willett et al. (2023), *Nature*, DOI `10.1038/s41586-023-06377-x` — **CC BY 4.0**
+   - Week 10: Ali et al. (2024), *Journal of Neural Engineering*, DOI `10.1088/1741-2552/ad3b3a` — **CC BY 4.0**
+   - Week 11: Pernet et al. (2019), *Scientific Data*, DOI `10.1038/s41597-019-0104-8` — **CC BY 4.0**
+   - Plus CC BY 4.0 official abstract excerpts with full attribution for Rübel et al. (2022, *eLife*, DOI `10.7554/eLife.78362`) and Kothe et al. (2025, *Imaging Neuroscience*, DOI `10.1162/IMAG.a.136`).
+
+4. **Non-CC-BY / CC-BY-ND / Closed-Access Academic Papers** — No verbatim full texts or verbatim copyrighted abstracts are redistributed in this repository. Only original Chinese structured study notes, mathematical reconstructions, engineering critiques, and direct official DOI / PubMed / PMC / arXiv links are provided.

@@ -1,0 +1,58 @@
+# Private local study backups (non-CC-BY full translations & verbatim closed-access abstracts)
+# NEVER commit or push this directory to a public repository!
+.local_private_backup/
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+
+# Jupyter & data caches
+.ipynb_checkpoints/
+*.edf
+*.gdf
+*.fif
+*.nwb
+*.mat
+*.h5
+*.hdf5
+*.xdf
+*.pkl
+*.npz
+*.onnx
+*.safetensors
+*.pt
+*.pth
+*.wav
+*.flac
+
+# Project_NeuroVocal_Stream isolated data, weights, outputs, and upstream vendor builds
+Project_NeuroVocal_Stream/data/
+Project_NeuroVocal_Stream/models/
+Project_NeuroVocal_Stream/outputs/
+Project_NeuroVocal_Stream/vendor/
+
+# Project_NeuroFlow_Voice isolated data, weights, and evaluation outputs
+Project_NeuroFlow_Voice/data/
+Project_NeuroFlow_Voice/models/
+Project_NeuroFlow_Voice/outputs/
+**/node_modules/
+**/.vite/
+**/target/
+**/dist/
+**/build/
+
+# OS & editor clutter
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
