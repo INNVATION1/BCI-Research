@@ -73,6 +73,13 @@ PREPROCESSED_SPECS: tuple[PreprocessedSpec, ...] = (
         kind="dir",
     ),
     PreprocessedSpec(
+        dataset="libritts_r",
+        drive_rel="libritts_r/preprocessed/libritts_r_100h_sappi_d64",
+        storage_key="neuroflow",
+        local_rel="data/processed/libritts_r_100h_sappi_d64",
+        kind="dir",
+    ),
+    PreprocessedSpec(
         dataset="b2t25_all45",
         drive_rel="b2t25_all45/preprocessed/b2t25_longitudinal_40plus5",
         storage_key="neuroflow",
@@ -481,6 +488,7 @@ def sync_preprocessed_and_runs_to_drive(
         for run_tag, r_root in run_targets:
             for src_sub, dst_sub in (
                 ("models/checkpoints", "checkpoints"),
+                ("models/onnx_v5", "onnx_v5"),
                 ("models/onnx_v4", "onnx_v4"),
                 ("models/onnx", "onnx"),
                 ("outputs", "outputs"),
@@ -541,6 +549,7 @@ def stage_and_activate_colab_env(
     nv_dest_override: Path | None = None,
     karaone_extra_subjects: Sequence[str] = (),
     unpack_b2v25: bool = False,
+    unpack_libritts_25h: bool = True,
     stage_chimera_vendor: Path | None = None,
     restore_preprocessed: bool = True,
     write_env_sh: Path | None = None,
@@ -598,7 +607,7 @@ def stage_and_activate_colab_env(
             _symlink_force(dutch_src, nf_root / "data/raw/dutch_ibids_10sub")
 
     # 3. LibriTTS-R 25h CMUdict subset -> NeuroFlow NVMe
-    if stage_nf:
+    if stage_nf and unpack_libritts_25h:
         _extract_tar_if_missing(
             raw_drive / "libritts_r/libritts_r_25h_sappi_subset.tar",
             nf_root / "data/raw/libritts_r",
