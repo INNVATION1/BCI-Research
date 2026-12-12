@@ -92,6 +92,11 @@ def _ensure_colab_drive_and_deps(drive_assets: Path) -> None:
         ("onnxruntime", "onnxruntime>=1.18"),
         ("huggingface_hub", "huggingface_hub>=0.26"),
         ("scipy", "scipy>=1.13"),
+        ("vocos", "vocos>=0.1.0"),
+        ("cmudict", "cmudict>=1.0.32"),
+        ("pynwb", "pynwb>=2.8.0"),
+        ("piper", "piper-tts>=1.2.0"),
+        ("pylsl", "pylsl>=1.16.0"),
     ):
         try:
             importlib.import_module(mod_name)
