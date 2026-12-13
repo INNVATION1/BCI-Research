@@ -2,10 +2,11 @@
 """Google Colab L4 GPU Orchestrator for `NeuroFlow-Voice v5.1 × Universal Brain` Ablation Sprint.
 
 Designed specifically for a live **Google Colab NVIDIA L4 (24 GB VRAM)** runtime paired with the
-`101+ GB` `BCI_Research_Assets` cache on Google Drive (`/content/drive/MyDrive/BCI_Research_Assets`):
+`101+ GB` `BCI_Research_Assets` cache on Google Drive
+(`/content/drive/MyDrive/BCI_Research_Assets`):
 
   1. **Hardware & Drive Gate**:
-     - Verifies CUDA GPU availability (`NVIDIA L4` `sm_89` `BF16` or Ampere+ GPU) and local `/content`
+     - Verifies CUDA GPU availability (`NVIDIA L4` `sm_89` `BF16` or Ampere+ GPU) and `/content`
        NVMe free disk capacity (failing fast if accidentally attached to a CPU runtime unless
        `--allow-cpu` or `--smoke` is explicitly set).
      - Auto-mounts `/content/drive` inside Colab when not yet mounted and verifies
@@ -354,8 +355,8 @@ def _ensure_neuroflow_colab_python(nf_dir: Path) -> Path:
     if local_venv_py.exists() and platform.system() != "Linux":
         return local_venv_py
 
-    # On Colab Linux GPU, reuse `sys.executable` (with preinstalled CUDA PyTorch) via `--system-site-packages`
-    # or direct layering so we never waste 3 minutes re-downloading a 2.5 GB CUDA torch wheel.
+    # On Colab Linux GPU, reuse `sys.executable` (with preinstalled CUDA PyTorch) via
+    # `--system-site-packages` or direct layering so we never re-download a 2.5 GB CUDA torch wheel.
     py_bin = Path(sys.executable)
     if local_venv_py.exists():
         chk = subprocess.run(
@@ -397,7 +398,10 @@ def _ensure_neuroflow_colab_python(nf_dir: Path) -> Path:
         check=False,
     )
     if editable_chk.returncode != 0:
-        print(f"[BOOTSTRAP] Installing editable Project_NeuroFlow_Voice into {py_bin} ...", flush=True)
+        print(
+            f"[BOOTSTRAP] Installing editable Project_NeuroFlow_Voice into {py_bin} ...",
+            flush=True,
+        )
         subprocess.run(
             [str(py_bin), "-m", "pip", "install", "-q", "--no-deps", "-e", str(nf_dir)],
             check=True,
@@ -411,7 +415,7 @@ def _ensure_isolated_ubm_venv(
     *,
     precache_sizes: tuple[str, ...] = ("tiny", "small", "base"),
 ) -> tuple[Path, dict[str, Any]]:
-    """Provision isolated `.venv_ubm` (`CC BY-NC 4.0`) and pre-cache `facebook/universal-brain-ieeg`."""
+    """Provision isolated `.venv_ubm` (`CC BY-NC 4.0`) and warm `facebook/universal-brain-ieeg`."""
     uv_bin = _ensure_uv_bin()
     venv_dir = dest_root / ".venv_ubm"
     py_bin = venv_dir / "bin" / "python"
@@ -436,7 +440,10 @@ def _ensure_isolated_ubm_venv(
         healthy = chk.returncode == 0
 
     if not healthy:
-        print(f"[BOOTSTRAP] Creating isolated Python 3.12 `.venv_ubm` at {venv_dir} ...", flush=True)
+        print(
+            f"[BOOTSTRAP] Creating isolated Python 3.12 `.venv_ubm` at {venv_dir} ...",
+            flush=True,
+        )
         subprocess.run(
             [str(uv_bin), "venv", "--python", "3.12", "--clear", str(venv_dir)],
             env=_uv_env(run_env),
@@ -498,7 +505,11 @@ def _ensure_isolated_ubm_venv(
                 "    'torch': torch.__version__,",
                 "    'cuda': torch.cuda.is_available(),",
                 "    'gpu': torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'cpu',",
-                "    'cap': list(torch.cuda.get_device_capability(0)) if torch.cuda.is_available() else [0, 0],",
+                "    'cap': (",
+                "        list(torch.cuda.get_device_capability(0))",
+                "        if torch.cuda.is_available()",
+                "        else [0, 0]",
+                "    ),",
                 "    'precached_params': loaded,",
                 "}))",
             ]
@@ -516,9 +527,9 @@ def _ensure_isolated_ubm_venv(
                 "-c",
                 (
                     "import json, torch, universal_brain; "
+                    "g = torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'cpu'; "
                     "print(json.dumps({'torch': torch.__version__, "
-                    "'cuda': torch.cuda.is_available(), "
-                    "'gpu': torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'cpu'}))"
+                    "'cuda': torch.cuda.is_available(), 'gpu': g}))"
                 ),
             ],
             env=run_env,
@@ -533,7 +544,7 @@ def _extract_drive_preprocessed_suites(
     drive_assets: Path,
     nf_storage: Path,
 ) -> dict[str, Any]:
-    """Extract cached `.tar.gz` preprocessed clinical iEEG suites from Google Drive to local NVMe."""
+    """Extract cached `.tar.gz` preprocessed clinical iEEG suites from Google Drive to NVMe."""
     proc_dir = nf_storage / "data" / "processed"
     proc_dir.mkdir(parents=True, exist_ok=True)
     summary: dict[str, Any] = {}
@@ -586,7 +597,7 @@ def _extract_drive_preprocessed_suites(
                 summary["ubm_teacher_caches"] = {"status": "restored_from_drive"}
                 break
 
-    # If raw Angrick OSF folder exists on Drive, symlink/stage non-tar raw files so M2 SyllableRepetition
+    # If raw Angrick OSF folder exists on Drive, stage non-tar raw files so M2 SyllableRepetition
     # reuses any already-downloaded OSF files before fetching only missing tasks
     drive_angrick_raw = drive_assets / "raw_datasets" / "angrick2025_corticom_ecog"
     nvme_angrick_raw = nf_storage / "data" / "raw" / "angrick2025_s9juc"
@@ -611,7 +622,10 @@ def _stage_frozen_v5_and_v1_clinical_reports(
     run_env: dict[str, str],
 ) -> list[str]:
     """Download frozen `TYTYZhu/NeuroFlow-Voice-v5` prior + `v1` clinical baseline JSON reports."""
-    print("[STAGE] Pulling frozen TYTYZhu/NeuroFlow-Voice-v5 100h studio voice stack...", flush=True)
+    print(
+        "[STAGE] Pulling frozen TYTYZhu/NeuroFlow-Voice-v5 100h studio voice stack...",
+        flush=True,
+    )
     subprocess.run(
         [
             str(nf_py),
@@ -717,7 +731,7 @@ def sync_v51_artifacts_to_drive(
             if not src_suite.exists() or not any(src_suite.iterdir()):
                 continue
             dst_tar = drive_assets / rel_parent / f"{suite_dir_name}.tar.gz"
-            # Re-pack only if missing on Drive or when Bouchard expanded to 4 subjects / Syllables added
+            # Re-pack only if missing on Drive or when Bouchard expanded to 4 subjects / Syllables
             should_pack = not dst_tar.exists()
             if suite_dir_name == "ubm_bouchard2013" and (src_suite / "GP33").exists():
                 should_pack = True
@@ -980,7 +994,10 @@ def main() -> None:
         print(f"[DRIVE ARCHIVED] {json.dumps(sync_summary, indent=2)}", flush=True)
 
     total_min = (time.perf_counter() - t0) / 60.0
-    print(f"[COMPLETED] Colab v5.1 stage '{args.stage}' finished in {total_min:.2f} min.", flush=True)
+    print(
+        f"[COMPLETED] Colab v5.1 stage '{args.stage}' finished in {total_min:.2f} min.",
+        flush=True,
+    )
 
 
 if __name__ == "__main__":
