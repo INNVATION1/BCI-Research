@@ -338,13 +338,18 @@ def _resolve_or_clone_repo_root(
         dst_self.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(self_path, dst_self)
 
-    # Overlay optional verified `v51_local_patch.tar.gz` from `BCI_Research_Assets/v51_sprint/`
+    # Overlay optional verified `v511_local_patch.tar.gz` (or legacy `v51_local_patch.tar.gz`)
     if drive_assets is not None and drive_assets.exists():
-        patch_tar = drive_assets / "v51_sprint" / "v51_local_patch.tar.gz"
-        if patch_tar.exists():
-            print(f"[PATCH] Applying verified v5.1 overlay {patch_tar} -> {repo_root}", flush=True)
-            with tarfile.open(patch_tar, "r:gz") as tf:
-                tf.extractall(repo_root)
+        for patch_name in ("v511_local_patch.tar.gz", "v51_local_patch.tar.gz"):
+            patch_tar = drive_assets / "v51_sprint" / patch_name
+            if patch_tar.exists():
+                print(
+                    f"[PATCH] Applying verified overlay {patch_tar} -> {repo_root}",
+                    flush=True,
+                )
+                with tarfile.open(patch_tar, "r:gz") as tf:
+                    tf.extractall(repo_root)
+                break
 
     return repo_root, nf_dir
 
@@ -578,6 +583,11 @@ def _extract_drive_preprocessed_suites(
     teacher_tar_candidates = (
         drive_assets
         / "reproduction_runs"
+        / "neuroflow_v511_ubm_sprint"
+        / "caches"
+        / "ubm_teacher_caches.tar.gz",
+        drive_assets
+        / "reproduction_runs"
         / "neuroflow_v51_ubm_sprint"
         / "caches"
         / "ubm_teacher_caches.tar.gz",
@@ -715,8 +725,9 @@ def sync_v51_artifacts_to_drive(
     drive_assets: Path,
     *,
     repack_preprocessed: bool = True,
+    drive_run_name: str = "neuroflow_v511_ubm_sprint",
 ) -> dict[str, Any]:
-    """Archive expanded `.tar.gz` suites + `v5.1` reports/checkpoints/ONNX/audio back to Drive."""
+    """Archive expanded `.tar.gz` suites + `v5.1.1` reports/checkpoints/ONNX/audio back to Drive."""
     if not drive_assets.exists():
         return {"synced": False, "reason": "drive_assets_not_mounted"}
 
@@ -724,6 +735,7 @@ def sync_v51_artifacts_to_drive(
     tar_tmp = dest_root / "_v51_tar_staging"
     tar_tmp.mkdir(parents=True, exist_ok=True)
     archived_tars: list[str] = []
+    drive_run_root = drive_assets / "reproduction_runs" / drive_run_name
 
     if repack_preprocessed:
         for suite_dir_name, rel_parent, _ in PREPROCESSED_TAR_SPECS:
@@ -731,14 +743,18 @@ def sync_v51_artifacts_to_drive(
             if not src_suite.exists() or not any(src_suite.iterdir()):
                 continue
             dst_tar = drive_assets / rel_parent / f"{suite_dir_name}.tar.gz"
-            # Re-pack only if missing on Drive or when Bouchard expanded to 4 subjects / Syllables
             should_pack = not dst_tar.exists()
-            if suite_dir_name == "ubm_bouchard2013" and (src_suite / "GP33").exists():
-                should_pack = True
-            if suite_dir_name == "ubm_angrick_syllables":
-                should_pack = True
+            if suite_dir_name in (
+                "ubm_angrick_50words",
+                "ubm_angrick_ngsls",
+                "ubm_angrick_syllables",
+                "ubm_bouchard2013",
+                "ubm_dutch10_v5",
+            ):
+                dst_tar = drive_run_root / "caches" / f"{suite_dir_name}_v511.tar.gz"
+                should_pack = not dst_tar.exists()
             if should_pack:
-                local_tar = tar_tmp / f"{suite_dir_name}.tar.gz"
+                local_tar = tar_tmp / dst_tar.name
                 print(f"[DRIVE SYNC] Packing {suite_dir_name} -> {dst_tar} ...", flush=True)
                 with tarfile.open(local_tar, "w:gz") as tf:
                     tf.add(src_suite, arcname=suite_dir_name)
@@ -750,13 +766,7 @@ def sync_v51_artifacts_to_drive(
         teacher_dir = proc_dir / "ubm_teacher_caches"
         if teacher_dir.exists() and any(teacher_dir.iterdir()):
             local_t_tar = tar_tmp / "ubm_teacher_caches.tar.gz"
-            dst_t_tar = (
-                drive_assets
-                / "reproduction_runs"
-                / "neuroflow_v51_ubm_sprint"
-                / "caches"
-                / "ubm_teacher_caches.tar.gz"
-            )
+            dst_t_tar = drive_run_root / "caches" / "ubm_teacher_caches.tar.gz"
             print(f"[DRIVE SYNC] Packing ubm_teacher_caches -> {dst_t_tar} ...", flush=True)
             with tarfile.open(local_t_tar, "w:gz") as tf:
                 tf.add(teacher_dir, arcname="ubm_teacher_caches")
@@ -765,7 +775,6 @@ def sync_v51_artifacts_to_drive(
             local_t_tar.unlink(missing_ok=True)
             archived_tars.append(dst_t_tar.name)
 
-    drive_run_root = drive_assets / "reproduction_runs" / "neuroflow_v51_ubm_sprint"
     copied_counts: dict[str, int] = {}
     for label, src_sub, dst_sub in (
         ("outputs_v51", nf_storage / "outputs" / "v51_ubm_sprint", drive_run_root / "outputs"),
@@ -870,6 +879,19 @@ def main() -> None:
         help="Skip pre-downloading Universal Brain HF encoder weights during bootstrap.",
     )
     parser.add_argument(
+        "--seeds",
+        type=int,
+        nargs="+",
+        default=None,
+        help="Optional explicit seeds forwarded to run_v51_sprint.py (e.g. 42 2026 7 1337 99).",
+    )
+    parser.add_argument(
+        "--drive-run-name",
+        type=str,
+        default="neuroflow_v511_ubm_sprint",
+        help="Target folder name under `BCI_Research_Assets/reproduction_runs/`.",
+    )
+    parser.add_argument(
         "--no-resume",
         action="store_true",
         help="Forward --no-resume to run_v51_sprint.py.",
@@ -884,7 +906,9 @@ def main() -> None:
 
     if args.sync_only:
         _ensure_drive_mounted(drive_assets, allow_missing_drive=False)
-        res = sync_v51_artifacts_to_drive(dest_root, nf_storage, drive_assets)
+        res = sync_v51_artifacts_to_drive(
+            dest_root, nf_storage, drive_assets, drive_run_name=args.drive_run_name
+        )
         print(f"[SYNC COMPLETE] {json.dumps(res, indent=2)}", flush=True)
         return
 
@@ -967,31 +991,43 @@ def main() -> None:
             f"Missing {sprint_cli}. Inject verified v5.1 local modules onto Colab before running."
         )
 
-    cmd = [
-        str(nf_py),
-        "-u",
-        str(sprint_cli),
-        "--stage",
-        args.stage,
-        "--ubm-python",
-        str(ubm_py),
-    ]
-    if args.smoke:
-        cmd.append("--smoke")
-    if args.no_resume:
-        cmd.append("--no-resume")
+    stages_to_run = (
+        ("m1", "m2_multicohort", "m2_spatial", "m3_q8")
+        if args.stage == "all"
+        else (args.stage,)
+    )
+    for st_name in stages_to_run:
+        cmd = [
+            str(nf_py),
+            "-u",
+            str(sprint_cli),
+            "--stage",
+            st_name,
+            "--ubm-python",
+            str(ubm_py),
+        ]
+        if args.seeds:
+            cmd.extend(["--seeds", *(str(int(s)) for s in args.seeds)])
+        if args.smoke:
+            cmd.append("--smoke")
+        if args.no_resume:
+            cmd.append("--no-resume")
 
-    print(f"[RUN V5.1 SPRINT] {' '.join(cmd)}", flush=True)
-    subprocess.run(cmd, cwd=str(nf_dir), env=run_env, check=True)
+        print(f"[RUN V5.1.1 SPRINT | {st_name}] {' '.join(cmd)}", flush=True)
+        subprocess.run(cmd, cwd=str(nf_dir), env=run_env, check=True)
 
-    if drive_mounted and not args.smoke:
-        sync_summary = sync_v51_artifacts_to_drive(
-            dest_root,
-            nf_storage,
-            drive_assets,
-            repack_preprocessed=(args.stage in ("all", "m2_multicohort")),
-        )
-        print(f"[DRIVE ARCHIVED] {json.dumps(sync_summary, indent=2)}", flush=True)
+        if drive_mounted and not args.smoke:
+            sync_summary = sync_v51_artifacts_to_drive(
+                dest_root,
+                nf_storage,
+                drive_assets,
+                repack_preprocessed=(st_name == stages_to_run[-1] and args.stage == "all"),
+                drive_run_name=args.drive_run_name,
+            )
+            print(
+                f"[DRIVE ARCHIVED | {st_name}] {json.dumps(sync_summary, indent=2)}",
+                flush=True,
+            )
 
     total_min = (time.perf_counter() - t0) / 60.0
     print(
